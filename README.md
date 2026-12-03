@@ -49,7 +49,7 @@ claude mcp add --transport http cituna https://mcp.cituna.com/mcp
 
 Then type `/mcp`, pick **cituna** and choose **Authenticate**.
 
-You need a paid Cituna plan with at least one brand added. Reading works from the Starter plan; the free trial does not include the MCP server. Current plans are at [cituna.com/pricing](https://cituna.com/pricing). Every other client, the API-key route and the full tool list are in the server's own README: [github.com/cituna/cituna-mcp](https://github.com/cituna/cituna-mcp).
+You need a Cituna plan or the 3-day free trial, with at least one brand added. The trial, Lite and Starter can read; write tools need Pro. Current plans are at [cituna.com/pricing](https://cituna.com/pricing). Every other client, the API-key route and the full tool list are in the server's own README: [github.com/cituna/cituna-mcp](https://github.com/cituna/cituna-mcp).
 
 ## Install a skill
 
