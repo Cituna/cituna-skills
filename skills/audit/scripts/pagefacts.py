@@ -4,13 +4,13 @@ Standard library only (Python 3.8+), so it runs in Claude Code and in the
 Claude apps without installing anything. The same file ships in several
 skills; build.sh checks the copies stay identical.
 """
-import gzip
 import json
 import re
 import shutil
 import subprocess
 import urllib.error
 import urllib.request
+import zlib
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
@@ -38,13 +38,40 @@ def same_page(a, b):
     return key(a) == key(b)
 
 
+def _is_web(url):
+    try:
+        return urlsplit(url).scheme.lower() in ("http", "https")
+    except ValueError:  # e.g. a broken IPv6 address
+        return False
+
+
+class _WebOnlyRedirects(urllib.request.HTTPRedirectHandler):
+    """Follow redirects to http and https only; urllib would also follow ftp."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not _is_web(newurl):
+            raise urllib.error.HTTPError(newurl, code, "redirect to a non-web address refused", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_WebOnlyRedirects)
+
+
+def _gunzip(body):
+    """Decompress gzip without letting a small hostile file expand past MAX_BYTES."""
+    try:
+        return zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(body, MAX_BYTES)
+    except zlib.error:
+        return body
+
+
 def _curl(url, timeout):
     if not shutil.which("curl"):
         return None
     mark = "\n__FACTS__"
     try:
         out = subprocess.run(
-            ["curl", "-sL", "--compressed", "-m", str(timeout), "-A", UA, "-w", mark + "%{http_code} %{url_effective}", url],
+            ["curl", "-sL", "--proto", "=http,https", "--proto-redir", "=http,https", "--max-filesize", str(MAX_BYTES),
+             "-m", str(timeout), "-A", UA, "-w", mark + "%{http_code} %{url_effective}", "--", url],
             capture_output=True, timeout=timeout + 5,
         ).stdout
     except Exception:
@@ -59,9 +86,12 @@ def _curl(url, timeout):
 def fetch(url, timeout=20):
     """GET a URL. Returns status (0 when nothing answered), final_url, headers, body bytes and an error string."""
     res = {"url": url, "final_url": url, "status": 0, "headers": {}, "body": b"", "error": ""}
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"})
+    if not _is_web(url):  # sitemaps and answer files can name file:// or other schemes
+        res["error"] = "not a web address (only http and https are read)"
+        return res
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"})
+        with _OPENER.open(req, timeout=timeout) as r:
             res.update(status=r.status, final_url=r.geturl(), headers={k.lower(): v for k, v in r.headers.items()}, body=r.read(MAX_BYTES))
     except urllib.error.HTTPError as e:
         res.update(status=e.code, final_url=e.geturl() or url, headers={k.lower(): v for k, v in (e.headers or {}).items()})
@@ -75,10 +105,7 @@ def fetch(url, timeout=20):
         if alt and alt["status"]:
             res.update(alt, error="")
     if res["body"][:2] == b"\x1f\x8b":
-        try:
-            res["body"] = gzip.decompress(res["body"])
-        except Exception:
-            pass
+        res["body"] = _gunzip(res["body"])
     return res
 
 
