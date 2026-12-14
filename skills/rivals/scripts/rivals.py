@@ -20,8 +20,13 @@ MONEY = re.compile(r"(?:[$€£]\s?\d[\d,.]*|\b\d[\d,.]*\s?(?:USD|EUR|GBP|AED)\b
 FIGURE = re.compile(r"\b\d[\d,.]*\s?(?:%|percent|x\b|k\b|m\b|kb\b|mb\b|gb\b|ms\b|million|billion|times\b|seconds?|minutes?|hours?|days?|"
                     r"customers|users|teams|countries|sites|websites|companies|businesses|people|visitors|downloads|reviews|stars)", re.I)
 MONTH = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
-DATED = re.compile(r"(?:updated|last (?:checked|verified|reviewed|modified)|reviewed|published|as of)\W{0,25}(?:on |in )?"
-                   r"(" + MONTH + r" \d{1,2},? \d{4}|\d{1,2} " + MONTH + r" \d{4}|" + MONTH + r" \d{4}|\d{4}-\d{2}-\d{2})", re.I)
+DAY = MONTH + r" \d{1,2},? \d{4}|\d{1,2} " + MONTH + r" \d{4}"
+DATED = re.compile(r"(?:updated|last (?:checked|verified|reviewed|modified)|checked|reviewed|published|as of)\W{0,25}(?:on |in )?"
+                   r"(" + DAY + r"|" + MONTH + r" \d{4}|\d{4}-\d{2}-\d{2})", re.I)
+BYLINE = re.compile(r"\b(" + DAY + r")\b", re.I)  # a full date near the top of an article is its date, with or without a label
+QUOTES = re.compile(r"what (?:our |some |real )?(?:people|customers|users|clients|members|teams|they) (?:say|are saying|think)|testimonial|loved by|trustpilot|"
+                    r"\b[345](?:\.\d)?\s?(?:/|out of)\s?5\b|happy (?:users|customers|clients)|customer (?:stories|reviews)|case stud", re.I)
+WORKS = re.compile(r"\bhow it works\b|\bhow do(?:es)? [\w'’.& -]{2,60}? (?:work|match|decide|calculate)\b|getting started|\bstep (?:1|one)\b", re.I)
 
 
 def person(author, host):
@@ -39,14 +44,15 @@ def profile(url):
     types = set(f["schema_types"])
     own = pf.host_of(f["final_url"] or url)
     out_hosts = {pf.host_of(l["url"]) for l in f["external_links"] if not l["chrome"]} - {own}
-    shown = DATED.search(f["text"])
+    body = f["main_text"] or f["text"]
+    shown = DATED.search(body) or BYLINE.search(body[:2500])
     feats = {
         "Prices on the page": len(MONEY.findall(f["text"])) >= 1,
         "A comparison table": f["tables"] > 0,
-        "Questions and answers (FAQ)": "FAQPage" in types or has_heading(f, r"\bfaqs?\b|frequently asked|common questions"),
-        "Customer quotes, reviews or ratings": bool(types & {"Review", "AggregateRating"}) or f["quotes"] > 0 or has_heading(f, r"review|testimonial|what (our )?customers say|loved by|case stud"),
+        "Questions and answers (FAQ)": "FAQPage" in types or bool(re.search(r"\bFAQs?\b|(?i:frequently asked questions|common questions)", body)),
+        "Customer quotes, reviews or ratings": bool(types & {"Review", "AggregateRating"}) or f["quotes"] > 0 or bool(QUOTES.search(body)),
         "Compares itself with named alternatives": has_heading(f, r"\bvs\.?\b|versus|alternative|compar"),
-        "Step-by-step or how it works": "HowTo" in types or has_heading(f, r"how it works|how to|step \d|getting started"),
+        "Step-by-step or how it works": "HowTo" in types or bool(WORKS.search(body)) or has_heading(f, r"how to|step \d"),
         "Numbers and results": len(FIGURE.findall(f["text"])) >= 3,
         "Links out to sources": len(out_hosts) >= 3,
         "A named person as author": person(f["author"], own),
@@ -79,7 +85,10 @@ def main():
     read = [r for r in rivals if r["readable"]]
 
     print("# Your page next to theirs\n")
-    cols = [("you: " + you["host"], you)] + [(r["host"], r) for r in rivals]
+    for p in pages:  # two pages of one rival must not get the same name
+        same = sum(q["host"] == p["host"] for q in pages) > 1
+        p["name"] = p["host"] + (p["final_url"].split(p["host"], 1)[-1].split("?")[0].rstrip("/") if same else "")
+    cols = [("you: " + you["name"], you)] + [(r["name"], r) for r in rivals]
     print("| | " + " | ".join(c[0] for c in cols) + " |")
     print("|---|" + "---|" * len(cols))
     line = lambda label, fn: print(f"| {label} | " + " | ".join(str(fn(p)) if p["readable"] else "unread" for _, p in cols) + " |")
@@ -92,8 +101,11 @@ def main():
     if not you["readable"]:
         print(f"\nYour page could not be read (HTTP {you['status'] or you['error']}, {you['words']} words). "
               "If it loads its text with scripts, AI assistants that do not run scripts see it the same way.")
+    if len(read) < len(rivals):
+        print(f"\n{len(rivals) - len(read)} of {len(rivals)} rival pages could not be read: big sites often refuse automatic readers. "
+              "Say which, and add the next rival down whose page opens.")
     if read and you["readable"]:
-        lacks = [(k, [r["host"] for r in read if r["features"][k]]) for k, v in you["features"].items() if not v]
+        lacks = [(k, [r["name"] for r in read if r["features"][k]]) for k, v in you["features"].items() if not v]
         lacks = [(k, hosts) for k, hosts in lacks if hosts]
         lacks.sort(key=lambda x: -len(x[1]))
         print("\n## What their pages have that yours lacks")
@@ -105,7 +117,7 @@ def main():
         longer = [r for r in read if r["words"] > you["words"] * 1.5]
         if longer:
             print(f"- Length: {len(longer)} of {len(read)} rival pages have over one and a half times your {you['words']} words "
-                  f"({', '.join(str(r['words']) + ' on ' + r['host'] for r in longer)}). Length alone earns nothing: look at which sections make up the difference.")
+                  f"({', '.join(str(r['words']) + ' on ' + r['name'] for r in longer)}). Length alone earns nothing: look at which sections make up the difference.")
         wins = [k for k, v in you["features"].items() if v and not any(r["features"][k] for r in read)]
         if wins:
             print("\n## What only your page has\n" + "\n".join(f"- {k}" for k in wins))

@@ -8,9 +8,9 @@ Five free skills that show a founder or marketer how their business appears in A
 | [`audit`](#audit) | "Check my site" | The faults on your own pages, and whether AI readers are shut out |
 | [`clicks`](#clicks) | "Which pages get shown but not clicked?" | Pages Google shows that nobody clicks, with new titles |
 | [`sources`](#sources) | "Which sites does AI read for my question?" | The sites behind the answers, whether you are on them, and how to get listed |
-| [`rivals`](#rivals) | "Who does AI recommend instead of us?" | Who is named instead of you, and what their pages have that yours lacks |
+| [`rivals`](#rivals) | "Who does AI recommend instead of us?" | Who is named instead of you, what their pages have that yours lacks, and, with Cituna connected, a new page that answers back |
 
-The skills only read. They never change your site, send a message or post anything.
+Four of the five only read. `rivals` can do one thing more, only with Cituna connected and only after you say yes to the page it shows you: ask Cituna to write that page and publish it where you told Cituna to. No skill sends a message or posts anything for you.
 
 ## What Cituna's MCP server is
 
@@ -24,7 +24,7 @@ The MCP server puts that record inside Claude. Instead of opening a dashboard yo
 | `audit` | Reads your robots.txt, sitemap and a sample of pages | Orders the fixes by how many people see each page on Google, and adds pages Google never shows |
 | `clicks` | Works from a Search Console export | Reads Search Console directly, with the exact searches behind each page and your brand-name searches set aside |
 | `sources` | Opens the pages behind a few answers and checks each for your name | Uses the full list of sites the seven assistants read, each already checked |
-| `rivals` | Counts who is named in a few answers and compares pages | Uses the daily record, and finds rivals you are not yet watching |
+| `rivals` | Counts who is named in a few answers and compares pages | Uses the daily record, finds rivals you are not yet watching, checks which lost questions your site has no page for, and has Cituna write one when you say yes |
 
 ## Connect Cituna's MCP server
 
@@ -49,14 +49,14 @@ claude mcp add --transport http cituna https://mcp.cituna.com/mcp
 
 Then type `/mcp`, pick **cituna** and choose **Authenticate**.
 
-You need a Cituna plan or the 3-day free trial, with at least one brand added. The trial, Lite and Starter can read; write tools need Pro. Current plans are at [cituna.com/pricing](https://cituna.com/pricing). Every other client, the API-key route and the full tool list are in the server's own README: [github.com/cituna/cituna-mcp](https://github.com/cituna/cituna-mcp).
+You need a Cituna plan or the 7-day free trial (no card), with at least one brand added. To let `rivals` queue a page, tick **Also allow changes** when you approve the connection. Current plans are at [cituna.com/pricing](https://cituna.com/pricing). Every other client, the API-key route and the full tool list are in the server's own README: [github.com/cituna/cituna-mcp](https://github.com/cituna/cituna-mcp).
 
 ## Install a skill
 
-**In Claude Code**, run the line under the skill you want, then start a new session and type its name, for example `/cited yoursite.com`. The lines install release v1.1.0. If you already have a skill with the same name, it is moved to `~/.claude/skills-backup` first. To install all five:
+**In Claude Code**, run the line under the skill you want, then start a new session and type its name, for example `/cited yoursite.com`. The lines install release v1.2.0. If you already have a skill with the same name, it is moved to `~/.claude/skills-backup` first. To install all five:
 
 ```bash
-d=$(mktemp -d) && curl -sL https://github.com/cituna/cituna-skills/archive/refs/tags/v1.1.0.tar.gz | tar -xz -C "$d" --strip-components=2 cituna-skills-1.1.0/skills && mkdir -p ~/.claude/skills ~/.claude/skills-backup && for s in "$d"/*; do n=$(basename "$s"); [ -e ~/.claude/skills/"$n" ] && mv ~/.claude/skills/"$n" ~/.claude/skills-backup/"$n"-$(date +%s); mv "$s" ~/.claude/skills/; done
+d=$(mktemp -d) && curl -sL https://github.com/cituna/cituna-skills/archive/refs/tags/v1.2.0.tar.gz | tar -xz -C "$d" --strip-components=2 cituna-skills-1.2.0/skills && mkdir -p ~/.claude/skills ~/.claude/skills-backup && for s in "$d"/*; do n=$(basename "$s"); [ -e ~/.claude/skills/"$n" ] && mv ~/.claude/skills/"$n" ~/.claude/skills-backup/"$n"-$(date +%s); mv "$s" ~/.claude/skills/; done
 ```
 
 **In the Claude apps** (web and desktop):
@@ -75,7 +75,7 @@ The scripts need Python 3.8 or later and nothing else.
 Asks your buyers' questions and shows, per question, which AI assistants name your business, who they name instead and which sites they read.
 
 ```bash
-d=$(mktemp -d) && curl -sL https://github.com/cituna/cituna-skills/archive/refs/tags/v1.1.0.tar.gz | tar -xz -C "$d" --strip-components=2 cituna-skills-1.1.0/skills/cited && mkdir -p ~/.claude/skills ~/.claude/skills-backup && for s in "$d"/*; do n=$(basename "$s"); [ -e ~/.claude/skills/"$n" ] && mv ~/.claude/skills/"$n" ~/.claude/skills-backup/"$n"-$(date +%s); mv "$s" ~/.claude/skills/; done
+d=$(mktemp -d) && curl -sL https://github.com/cituna/cituna-skills/archive/refs/tags/v1.2.0.tar.gz | tar -xz -C "$d" --strip-components=2 cituna-skills-1.2.0/skills/cited && mkdir -p ~/.claude/skills ~/.claude/skills-backup && for s in "$d"/*; do n=$(basename "$s"); [ -e ~/.claude/skills/"$n" ] && mv ~/.claude/skills/"$n" ~/.claude/skills-backup/"$n"-$(date +%s); mv "$s" ~/.claude/skills/; done
 ```
 
 Claude apps: [cited.zip](https://github.com/cituna/cituna-skills/raw/main/dist/cited.zip)
@@ -85,7 +85,7 @@ Claude apps: [cited.zip](https://github.com/cituna/cituna-skills/raw/main/dist/c
 Checks your own pages (titles, descriptions, headings, canonical tags, the sitemap) and your robots.txt, including whether the readers ChatGPT, Perplexity, Claude and Google send are shut out.
 
 ```bash
-d=$(mktemp -d) && curl -sL https://github.com/cituna/cituna-skills/archive/refs/tags/v1.1.0.tar.gz | tar -xz -C "$d" --strip-components=2 cituna-skills-1.1.0/skills/audit && mkdir -p ~/.claude/skills ~/.claude/skills-backup && for s in "$d"/*; do n=$(basename "$s"); [ -e ~/.claude/skills/"$n" ] && mv ~/.claude/skills/"$n" ~/.claude/skills-backup/"$n"-$(date +%s); mv "$s" ~/.claude/skills/; done
+d=$(mktemp -d) && curl -sL https://github.com/cituna/cituna-skills/archive/refs/tags/v1.2.0.tar.gz | tar -xz -C "$d" --strip-components=2 cituna-skills-1.2.0/skills/audit && mkdir -p ~/.claude/skills ~/.claude/skills-backup && for s in "$d"/*; do n=$(basename "$s"); [ -e ~/.claude/skills/"$n" ] && mv ~/.claude/skills/"$n" ~/.claude/skills-backup/"$n"-$(date +%s); mv "$s" ~/.claude/skills/; done
 ```
 
 Claude apps: [audit.zip](https://github.com/cituna/cituna-skills/raw/main/dist/audit.zip)
@@ -95,7 +95,7 @@ Claude apps: [audit.zip](https://github.com/cituna/cituna-skills/raw/main/dist/a
 Finds the pages Google shows and nobody clicks, separates the ones a new title can fix from the ones it cannot, and writes the new title and description.
 
 ```bash
-d=$(mktemp -d) && curl -sL https://github.com/cituna/cituna-skills/archive/refs/tags/v1.1.0.tar.gz | tar -xz -C "$d" --strip-components=2 cituna-skills-1.1.0/skills/clicks && mkdir -p ~/.claude/skills ~/.claude/skills-backup && for s in "$d"/*; do n=$(basename "$s"); [ -e ~/.claude/skills/"$n" ] && mv ~/.claude/skills/"$n" ~/.claude/skills-backup/"$n"-$(date +%s); mv "$s" ~/.claude/skills/; done
+d=$(mktemp -d) && curl -sL https://github.com/cituna/cituna-skills/archive/refs/tags/v1.2.0.tar.gz | tar -xz -C "$d" --strip-components=2 cituna-skills-1.2.0/skills/clicks && mkdir -p ~/.claude/skills ~/.claude/skills-backup && for s in "$d"/*; do n=$(basename "$s"); [ -e ~/.claude/skills/"$n" ] && mv ~/.claude/skills/"$n" ~/.claude/skills-backup/"$n"-$(date +%s); mv "$s" ~/.claude/skills/; done
 ```
 
 Claude apps: [clicks.zip](https://github.com/cituna/cituna-skills/raw/main/dist/clicks.zip)
@@ -105,17 +105,19 @@ Claude apps: [clicks.zip](https://github.com/cituna/cituna-skills/raw/main/dist/
 Lists the sites AI assistants read for your question, checks each page for your name, and says how to get listed on the ones you are missing from.
 
 ```bash
-d=$(mktemp -d) && curl -sL https://github.com/cituna/cituna-skills/archive/refs/tags/v1.1.0.tar.gz | tar -xz -C "$d" --strip-components=2 cituna-skills-1.1.0/skills/sources && mkdir -p ~/.claude/skills ~/.claude/skills-backup && for s in "$d"/*; do n=$(basename "$s"); [ -e ~/.claude/skills/"$n" ] && mv ~/.claude/skills/"$n" ~/.claude/skills-backup/"$n"-$(date +%s); mv "$s" ~/.claude/skills/; done
+d=$(mktemp -d) && curl -sL https://github.com/cituna/cituna-skills/archive/refs/tags/v1.2.0.tar.gz | tar -xz -C "$d" --strip-components=2 cituna-skills-1.2.0/skills/sources && mkdir -p ~/.claude/skills ~/.claude/skills-backup && for s in "$d"/*; do n=$(basename "$s"); [ -e ~/.claude/skills/"$n" ] && mv ~/.claude/skills/"$n" ~/.claude/skills-backup/"$n"-$(date +%s); mv "$s" ~/.claude/skills/; done
 ```
 
 Claude apps: [sources.zip](https://github.com/cituna/cituna-skills/raw/main/dist/sources.zip)
 
 ## rivals
 
-Shows who AI assistants name instead of you, then puts your page next to theirs and lists what theirs have that yours lacks.
+Shows who AI assistants name instead of you, and what their pages have that yours lacks. With Cituna connected it goes on: it picks a question you are losing and have no page for, shows you the page it would write, and queues it in Cituna when you say yes.
+
+Three things decide when that page appears, all set once in the Cituna app under AutoSEO: **Write articles every day** is on, your website is connected, and whether you approve each page first or let it publish by itself. The skill tells you which of them is missing. Run it again later and it checks the page for you.
 
 ```bash
-d=$(mktemp -d) && curl -sL https://github.com/cituna/cituna-skills/archive/refs/tags/v1.1.0.tar.gz | tar -xz -C "$d" --strip-components=2 cituna-skills-1.1.0/skills/rivals && mkdir -p ~/.claude/skills ~/.claude/skills-backup && for s in "$d"/*; do n=$(basename "$s"); [ -e ~/.claude/skills/"$n" ] && mv ~/.claude/skills/"$n" ~/.claude/skills-backup/"$n"-$(date +%s); mv "$s" ~/.claude/skills/; done
+d=$(mktemp -d) && curl -sL https://github.com/cituna/cituna-skills/archive/refs/tags/v1.2.0.tar.gz | tar -xz -C "$d" --strip-components=2 cituna-skills-1.2.0/skills/rivals && mkdir -p ~/.claude/skills ~/.claude/skills-backup && for s in "$d"/*; do n=$(basename "$s"); [ -e ~/.claude/skills/"$n" ] && mv ~/.claude/skills/"$n" ~/.claude/skills-backup/"$n"-$(date +%s); mv "$s" ~/.claude/skills/; done
 ```
 
 Claude apps: [rivals.zip](https://github.com/cituna/cituna-skills/raw/main/dist/rivals.zip)

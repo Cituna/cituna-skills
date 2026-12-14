@@ -149,6 +149,39 @@ questions block, a visible review date) and what only Plausible's page has.
 **Limit that remains:** customer quotes laid out without quote markup are still missed by the script (true of the
 test page). The instructions name this row as one to check by eye.
 
+### With Cituna connected: the page (14 December 2026)
+
+`rivals` gained a third part: pick a lost question the site has no page for, and have Cituna write the page. A fresh
+Claude agent ran `/rivals` on one of our own websites with Cituna connected, allowed to read but not to write. It
+stopped, as told, at "Shall I queue it?".
+
+**Returned:** three lost questions with who was named in each, the lookalike rival, one page to write with what it has
+to say, and what stands between a yes and the page being live on that account (daily writing off, no site connected).
+
+**Found and fixed:**
+- The new page check (`covered.py`) compared page addresses only, and missed a page whose title answered the question.
+  A site with 40 pages or fewer now has every page opened, and a page about the rival named in the question is always
+  listed. On a second site of ours with 359 pages it then listed the right page for most of 30 questions, and missed
+  one that uses other words ("when a post fails" for "didn't publish"). So it can also write out every address, and
+  the skill has Claude read that list before it says a question has no page.
+- The comparison said "no" for questions-and-answers, customer quotes and "how it works" on pages that have them. It
+  now reads the text, not only headings. The same cells come out right on the same pages.
+- Three of six rival pages refused to be read, and nothing said what to do. The skill now moves to the next rival.
+- Rivals were chosen by count alone, which gives giants. It now also shows the business most like the user, and leaves
+  out one that has closed.
+- An assistant that gave no answer was counted as one that left the user out.
+- The plan told the owner to switch on daily writing to get one page. It now offers the single button first.
+
+**Then the yes, the same evening.** On the owner's go-ahead one page was queued for that website. `queue_article` took
+the question although it was not on a keyword list, and `list_content_queue` showed it waiting, with nothing written and
+nothing live. It also showed that only the question is passed on: the list of what the page needs to say was never sent
+to Cituna, and the plan did not say so. The skill now says it, keeps the list in a file, and checks the written draft
+against that list.
+
+**Not tested:** the writing. The queued page has not been generated, so checking a draft and changing it with
+`update_article` is untested, and so is publishing. The skill was not run again by a fresh agent after these fixes; the
+two scripts were.
+
 ## Install commands
 
 The Claude Code install lines in the README were run against GitHub on the day the repository was published: the
